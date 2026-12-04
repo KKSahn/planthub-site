@@ -835,3 +835,8 @@ html.dark .listing-photo { border-color: #2c4136; }
 /* The directory's search box has its own Clear button, so the browser's little
    X would be a second one. */
 input[type="search"]:has(~ #clear)::-webkit-search-cancel-button { display: none; }
+
+/* A nursery's locations on the inventory page's details form: a thin line
+   between one location and the next. */
+.location-row + .location-row { border-top: 1px solid #eef2f0; padding-top: 1rem; }
+html.dark .location-row + .location-row { border-top-color: #1b3328; }

@@ -18,7 +18,7 @@
     PH.linkProblem              why an emailed link didn't work, or ""
     PH.arrivedHalfway           the first of two email-change links was opened
     PH.connectionProblem()      couldn't reach the database to find out who is here
-    PH.updateProfile({ ... })   change name, email, phone or nursery name
+    PH.updateProfile({ ... })   change the sign-in email or the nursery name
     PH.changePassword(old, new)
     PH.deleteAccount()
 
@@ -27,7 +27,10 @@
     PH.loadNursery(id)          one nursery with what it has on offer
     PH.loadMyNursery()          the signed-in grower's nursery and all listings
     PH.loadPlantList()          every plant a listing can name, A to Z
-    PH.saveNursery({ ... })     change its name, city or specialties
+    PH.saveNursery({ ... })     change its name, public contact details,
+                                locations or specialties
+    PH.detailsComplete(nursery) has it the phone, email and an address buyers need
+    PH.STATES                   the two-letter states a location can be in
     PH.saveListing({ ... })     add a listing, or change one (give its id)
     PH.removeListing(id)
     PH.confirmListing(id)       "still accurate": the database stamps today
@@ -46,6 +49,8 @@ const PH = (function () {
   // A listing's names come from the plant list, so a correction there shows at once.
   const LISTING_COLUMNS = "id, nursery_id, plant_id, plant:plants(common, botanical), container, caliper, height, spread, clear_trunk, grades, quantity, price, updated_on, photos";
   const NURSERY_COLUMNS = "id, owner, name, city, state, specialties";
+  // A nursery's public contact details, for its own page and its grower.
+  const DETAIL_COLUMNS = NURSERY_COLUMNS + ", phone, email, website, locations";
 
   // Read this before the library clears it from the address: an emailed link
   // lands on a page with what it was for after the #.
@@ -271,17 +276,15 @@ const PH = (function () {
   async function updateProfile(changes) {
     if (!me) return { ok: false, error: "You are signed out." };
     const email = cleanEmail(changes.email);
-    const phone = String(changes.phone || "").trim();
     const business = String(changes.business || "").trim();
     // The profile keeps the same name as the nursery, so the two never disagree.
     const name = business;
     if (!looksLikeEmail(email)) return { ok: false, field: "email", error: "Enter an email address, like name@example.com." };
     if (!business) return { ok: false, field: "business", error: "Enter the nursery's name." };
 
-    const saved = await db.from("profiles").update({ name: name, phone: phone }).eq("id", me.id);
+    const saved = await db.from("profiles").update({ name: name }).eq("id", me.id);
     if (saved.error) return { ok: false, error: sentence(saved.error, "That didn't save. Try again in a moment.") };
     me.name = name;
-    me.phone = phone;
 
     if (me.nurseryId) {
       const nursery = await db.from("nurseries").update({ name: business }).eq("id", me.nurseryId);
@@ -369,6 +372,11 @@ const PH = (function () {
       city: row.city,
       state: row.state,
       specialties: row.specialties || [],
+      // Only read on a nursery's own page; the directory leaves them out.
+      phone: row.phone || "",
+      email: row.email || "",
+      website: row.website || "",
+      locations: row.locations || [],
       plants: listingRows.map(toPlant),
     };
   }
@@ -401,7 +409,7 @@ const PH = (function () {
     if (!db) return { ok: false, error: NO_CONNECTION };
     if (!/^[0-9a-f-]{36}$/i.test(String(id || ""))) return { ok: true, nursery: null };
     try {
-      const { data, error } = await db.from("nurseries").select(NURSERY_COLUMNS).eq("id", id).maybeSingle();
+      const { data, error } = await db.from("nurseries").select(DETAIL_COLUMNS).eq("id", id).maybeSingle();
       if (error) throw error;
       if (!data) return { ok: true, nursery: null };
       const rows = await allRows(function () {
@@ -418,7 +426,7 @@ const PH = (function () {
   async function loadMyNursery() {
     if (!me || !me.nurseryId) return { ok: false, error: "Sign in with a grower account to manage inventory." };
     try {
-      const { data, error } = await db.from("nurseries").select(NURSERY_COLUMNS).eq("id", me.nurseryId).single();
+      const { data, error } = await db.from("nurseries").select(DETAIL_COLUMNS).eq("id", me.nurseryId).single();
       if (error) throw error;
       const rows = await allRows(function () {
         return db.from("listings").select(LISTING_COLUMNS).eq("owner", me.id).order("created_at", { ascending: false }).order("id");
@@ -447,23 +455,66 @@ const PH = (function () {
   }
 
   // ---- 5. Changing them -----------------------------------------------------
+  // The US states (and DC and Puerto Rico) a location can be in. The database
+  // keeps the same list.
+  const STATES = ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS",
+    "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC",
+    "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "PR"];
+  const MAX_LOCATIONS = 20;
+
+  // Has the grower given everything buyers need to reach them?
+  function detailsComplete(nursery) {
+    return !!(nursery && nursery.name && nursery.phone && nursery.email && nursery.locations && nursery.locations.length);
+  }
+
+  // Everything on the nursery form is public. The database checks it all
+  // again; these checks are here to point at the box that needs fixing.
   async function saveNursery(details) {
     if (!mine) return { ok: false, error: "You are signed out." };
     const name = String(details.name || "").trim();
-    // The state is kept separately, so "Wellington, FL" would read "Wellington, FL, FL".
-    const city = String(details.city || "").trim().replace(/[,\s]+(fl|fla|florida)\.?(\s+\d{5}(-\d{4})?)?$/i, "").trim();
+    const phone = String(details.phone || "").trim();
+    const email = cleanEmail(details.email);
+    let website = String(details.website || "").trim();
+    if (website && !/^https?:\/\//i.test(website)) website = "https://" + website;
     if (!name) return { ok: false, field: "nursery-name", error: "Enter the nursery's name." };
-    if (!city) return { ok: false, field: "nursery-city", error: "Enter the city, so buyers nearby can find you." };
+    const digits = phone.replace(/\D/g, "").length;
+    if (!/^[0-9+() .-]+$/.test(phone) || digits < 10 || digits > 15) {
+      return { ok: false, field: "nursery-phone", error: "Enter the phone number with its area code, like (561) 555-0100." };
+    }
+    if (!looksLikeEmail(email)) return { ok: false, field: "nursery-email", error: "Enter an email address, like sales@yournursery.com." };
+    if (website && !/^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?(\/[^\s<>"'`]*)?$/i.test(website)) {
+      return { ok: false, field: "nursery-website", error: "Enter the website's address, like yournursery.com." };
+    }
+
+    // Rows left completely empty are dropped; a half-filled one is pointed out.
+    const locations = [];
+    const typed = details.locations || [];
+    for (let i = 0; i < typed.length; i++) {
+      const place = {
+        street: String(typed[i].street || "").trim(),
+        // The state has its own box, so "Wellington, FL" would read "Wellington, FL, FL".
+        city: String(typed[i].city || "").trim().replace(/[,\s]+(fl|fla|florida)\.?(\s+\d{5}(-\d{4})?)?$/i, "").trim(),
+        state: String(typed[i].state || "").trim().toUpperCase(),
+        zip: String(typed[i].zip || "").trim(),
+      };
+      if (!place.street && !place.city && !place.zip) continue;
+      if (!place.street) return { ok: false, field: "loc-street-" + i, error: "Enter the street address." };
+      if (!place.city) return { ok: false, field: "loc-city-" + i, error: "Enter the city." };
+      if (STATES.indexOf(place.state) === -1) return { ok: false, field: "loc-state-" + i, error: "Pick the state." };
+      if (!/^\d{5}(-\d{4})?$/.test(place.zip)) return { ok: false, field: "loc-zip-" + i, error: "Enter the ZIP code, like 33414." };
+      locations.push(place);
+    }
+    if (!locations.length) return { ok: false, field: "loc-street-0", error: "Enter at least one address, so buyers know where you are." };
+    if (locations.length > MAX_LOCATIONS) return { ok: false, error: "A nursery can have at most " + MAX_LOCATIONS + " locations." };
 
     const specialties = String(details.specialties || "").split(",").map(function (word) { return word.trim(); }).filter(Boolean);
+    // No city is sent: the database takes it from the first location.
     const { data, error } = await db.from("nurseries")
-      .update({ name: name, city: city, specialties: specialties })
-      .eq("id", mine.id).select(NURSERY_COLUMNS).single();
+      .update({ name: name, phone: phone, email: email, website: website, locations: locations, specialties: specialties })
+      .eq("id", mine.id).select(DETAIL_COLUMNS).single();
     if (error) return { ok: false, error: sentence(error, "That didn't save. Try again in a moment.") };
 
-    mine.name = data.name;
-    mine.city = data.city;
-    mine.specialties = data.specialties || [];
+    Object.assign(mine, toNursery(data, []), { plants: mine.plants });
     me.business = data.name;
     me.name = data.name;
     // The private profile keeps the same name, as on the account page. If that
@@ -755,6 +806,9 @@ const PH = (function () {
     loadMyNursery: loadMyNursery,
     loadPlantList: loadPlantList,
     saveNursery: saveNursery,
+    detailsComplete: detailsComplete,
+    STATES: STATES,
+    MAX_LOCATIONS: MAX_LOCATIONS,
     saveListing: saveListing,
     removeListing: removeListing,
     confirmListing: confirmListing,

@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="theme.js?v=0498809964"></script>
-  <link rel="stylesheet" href="styles.css?v=38e59d6b65">
+  <link rel="stylesheet" href="styles.css?v=2e628afcbc">
 </head>
 <body data-needs-account class="min-h-screen flex flex-col bg-cream text-ink-900 dark:bg-ink-950 dark:text-stone-100 font-sans antialiased">
 
@@ -73,12 +73,8 @@
           <form id="profile-form" class="space-y-4" novalidate>
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
-                <label class="auth-label" for="email">Email</label>
+                <label class="auth-label" for="email">Sign-in email</label>
                 <input class="auth-input" id="email" type="email" maxlength="254" autocomplete="email">
-              </div>
-              <div>
-                <label class="auth-label" for="phone">Phone <span class="font-normal text-ink-400 dark:text-stone-400">(optional)</span></label>
-                <input class="auth-input" id="phone" type="tel" maxlength="40" autocomplete="tel">
               </div>
               <div id="business-field">
                 <label class="auth-label" for="business">Nursery name</label>
@@ -154,7 +150,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
   <script src="config.js?v=057e51a3b7"></script>
-  <script src="store.js?v=ef6eac4f3f"></script>
+  <script src="store.js?v=319fbb58e6"></script>
   <script>
     let user = null;
     let listingCount = 0;
@@ -213,11 +209,11 @@
       drawPages();
 
       document.getElementById("email").value = user.email;
-      document.getElementById("phone").value = user.phone || "";
       document.getElementById("business").value = user.business || "";
 
-      document.getElementById("details-help").textContent =
-        "Visitors see your nursery's name. They are never shown your phone or email.";
+      document.getElementById("details-help").innerHTML =
+        "Your sign-in email stays private. The phone, email and addresses buyers see are in your " +
+        '<a class="auth-link" href="inventory.html#details">nursery details</a>.';
     }
 
     // Wait to learn who is here. Nobody? Go and sign in, then come straight back.
@@ -267,7 +263,6 @@
       const result = await PH.whileBusy(document.getElementById("profile-button"), "Saving…", function () {
         return PH.updateProfile({
           email: document.getElementById("email").value,
-          phone: document.getElementById("phone").value,
           business: document.getElementById("business").value,
         });
       });

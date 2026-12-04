@@ -10,7 +10,7 @@
   listing is confirming it.
 
   Also here: add a listing, edit every field of one, remove one, and the
-  nursery's own name and city.
+  nursery's public details: name, phone, email, website and locations.
 
   Every change goes to the database, so the directory shows it straight away.
   Signed out? The page sends you to signin.html and comes back afterwards.
@@ -26,7 +26,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="theme.js?v=0498809964"></script>
-  <link rel="stylesheet" href="styles.css?v=38e59d6b65">
+  <link rel="stylesheet" href="styles.css?v=2e628afcbc">
 </head>
 <body data-needs-account class="min-h-screen flex flex-col bg-cream text-ink-900 dark:bg-ink-950 dark:text-stone-100 font-sans antialiased">
 
@@ -66,24 +66,20 @@
         <a id="buyer-view" href="grower.html" class="auth-link text-sm">See your page as buyers do</a>
       </section>
 
-      <!-- Nursery name and city. Folded away unless the city is missing,
-           because buyers search by city and a listing needs one. -->
+      <!-- Nursery details: name, how buyers reach the grower, and where they
+           are. All public. Folded away once filled in; until then it stays
+           open and adding listings waits for it. -->
       <section id="nursery-card" hidden class="auth-card" aria-labelledby="nursery-title">
         <h2 id="nursery-title" class="font-display font-semibold text-xl tracking-tight">Nursery details</h2>
         <p id="nursery-needed" hidden class="mt-1 text-sm text-ink-700 dark:text-stone-300">
-          Start here: buyers search by city, so your nursery needs one before you add listings.
+          Start here: fill in how buyers can reach you before you add listings.
         </p>
-        <form id="nursery-form" class="mt-5 space-y-4" novalidate>
-          <div class="grid gap-4 sm:grid-cols-3">
+        <p class="mt-1 text-sm text-ink-400 dark:text-stone-400">Everything here is shown on your public page.</p>
+        <form id="nursery-form" class="mt-5 space-y-5" novalidate>
+          <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label class="auth-label" for="nursery-name">Nursery name</label>
+              <label class="auth-label" for="nursery-name">Company name</label>
               <input class="auth-input" id="nursery-name" type="text" maxlength="120" autocomplete="organization">
-              <p class="auth-hint">Everyone can see this name.</p>
-            </div>
-            <div>
-              <label class="auth-label" for="nursery-city">City</label>
-              <input class="auth-input" id="nursery-city" type="text" maxlength="80" autocomplete="address-level2">
-              <p class="auth-hint">The city only, like Wellington.</p>
             </div>
             <div>
               <label class="auth-label" for="nursery-specialties">What you grow <span class="font-normal text-ink-400 dark:text-stone-400">(optional)</span></label>
@@ -91,6 +87,27 @@
               <p class="auth-hint">Separate with commas.</p>
             </div>
           </div>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label class="auth-label" for="nursery-phone">Business phone</label>
+              <input class="auth-input" id="nursery-phone" type="tel" maxlength="40" autocomplete="tel" placeholder="(561) 555-0100">
+            </div>
+            <div>
+              <label class="auth-label" for="nursery-email">Business email</label>
+              <input class="auth-input" id="nursery-email" type="email" maxlength="254" autocomplete="email">
+              <p class="auth-hint">Can differ from the email you sign in with.</p>
+            </div>
+            <div>
+              <label class="auth-label" for="nursery-website">Website <span class="font-normal text-ink-400 dark:text-stone-400">(optional)</span></label>
+              <input class="auth-input" id="nursery-website" type="url" maxlength="200" autocomplete="url" placeholder="yournursery.com">
+            </div>
+          </div>
+          <fieldset>
+            <legend class="auth-label">Locations</legend>
+            <p class="auth-hint">The first is your main location: its city is the one buyers see in the directory.</p>
+            <div id="locations" class="mt-3 space-y-4"></div>
+            <button type="button" id="add-location" class="auth-link text-sm mt-3">+ Add another location</button>
+          </fieldset>
           <p id="nursery-error" role="alert" hidden class="auth-error"></p>
           <div class="flex flex-wrap gap-3">
             <button type="submit" id="nursery-save" class="auth-button account-button-small">Save nursery details</button>
@@ -202,7 +219,7 @@
           <h2 id="list-title" class="text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-stone-400"></h2>
           <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
             <!-- Says why the button is switched off. Only shown until there is a city. -->
-            <p id="add-listing-note" hidden class="text-sm text-clay-700 dark:text-clay-300">Add your city first to start listing.</p>
+            <p id="add-listing-note" hidden class="text-sm text-clay-700 dark:text-clay-300">Fill in your nursery details first to start listing.</p>
             <button type="button" id="add-listing" class="auth-button account-button-small">Add a listing</button>
           </div>
         </div>
@@ -221,7 +238,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
   <script src="config.js?v=057e51a3b7"></script>
   <script src="shared.js?v=a6cbd69414"></script>
-  <script src="store.js?v=ef6eac4f3f"></script>
+  <script src="store.js?v=319fbb58e6"></script>
   <script>
     // -----------------------------------------------------------------------
     // 1. Who is here? The page is drawn at the bottom, once that is known.
@@ -290,13 +307,14 @@
       $("buyer-view").href = "grower.html?id=" + encodeURIComponent(nursery.id);
       $("buyer-view").hidden = !nursery.plants.length;
 
-      // No city: open the details form and hold back adding listings.
-      const needsCity = !nursery.city;
-      if (needsCity) openNurseryForm();
-      $("nursery-needed").hidden = !needsCity;
-      $("nursery-cancel").hidden = needsCity;
-      $("add-listing").disabled = needsCity;
-      $("add-listing-note").hidden = !needsCity;
+      // Details missing: open the form and hold back adding listings. A form
+      // already open is left alone, so a redraw doesn't wipe what was typed.
+      const needsDetails = !PH.detailsComplete(nursery);
+      if (needsDetails && $("nursery-card").hidden) openNurseryForm();
+      $("nursery-needed").hidden = !needsDetails;
+      $("nursery-cancel").hidden = needsDetails;
+      $("add-listing").disabled = needsDetails;
+      $("add-listing-note").hidden = !needsDetails;
     }
 
     function drawFreshness() {
@@ -438,10 +456,74 @@
     // -----------------------------------------------------------------------
     function openNurseryForm() {
       $("nursery-name").value = nursery.name;
-      $("nursery-city").value = nursery.city;
       $("nursery-specialties").value = (nursery.specialties || []).join(", ");
+      $("nursery-phone").value = nursery.phone;
+      // The sign-in email is offered as a start, but only saved if kept.
+      $("nursery-email").value = nursery.email || PH.currentUser().email;
+      $("nursery-website").value = nursery.website;
+      // A grower from before addresses were asked for starts with their city.
+      const places = nursery.locations.length
+        ? nursery.locations
+        : [{ street: "", city: nursery.city, state: nursery.state || "FL", zip: "" }];
+      $("locations").innerHTML = "";
+      places.forEach(addLocationRow);
       $("nursery-error").hidden = true;
       $("nursery-card").hidden = false;
+    }
+
+    // One location: street, city, state and ZIP. Every row but the first can
+    // be removed. Ids end in the row's position, which the store's error
+    // messages point at, so they are renumbered after a removal.
+    function addLocationRow(place) {
+      const row = document.createElement("div");
+      row.className = "location-row";
+      const states = PH.STATES.map(function (code) {
+        return '<option value="' + code + '"' + (code === (place.state || "FL") ? " selected" : "") + ">" + code + "</option>";
+      }).join("");
+      row.innerHTML =
+        '<div class="flex items-baseline justify-between gap-3">' +
+          '<p class="location-title text-sm font-semibold"></p>' +
+          '<button type="button" class="location-remove auth-link text-sm">Remove</button>' +
+        "</div>" +
+        '<div class="mt-2 grid gap-3 sm:grid-cols-[2fr_1.3fr_5.5rem_7rem]">' +
+          '<div><label class="auth-label" data-for="street">Street address</label>' +
+            '<input class="auth-input" data-part="street" type="text" maxlength="120" autocomplete="off"></div>' +
+          '<div><label class="auth-label" data-for="city">City</label>' +
+            '<input class="auth-input" data-part="city" type="text" maxlength="80" autocomplete="off"></div>' +
+          '<div><label class="auth-label" data-for="state">State</label>' +
+            '<select class="auth-input" data-part="state">' + states + "</select></div>" +
+          '<div><label class="auth-label" data-for="zip">ZIP</label>' +
+            '<input class="auth-input" data-part="zip" type="text" inputmode="numeric" maxlength="10" autocomplete="off"></div>' +
+        "</div>";
+      row.querySelector('[data-part="street"]').value = place.street || "";
+      row.querySelector('[data-part="city"]').value = place.city || "";
+      row.querySelector('[data-part="zip"]').value = place.zip || "";
+      row.querySelector(".location-remove").addEventListener("click", function () {
+        row.remove();
+        numberLocationRows();
+      });
+      $("locations").appendChild(row);
+      numberLocationRows();
+    }
+
+    function numberLocationRows() {
+      const rows = $("locations").querySelectorAll(".location-row");
+      rows.forEach(function (row, i) {
+        row.querySelector(".location-title").textContent = i === 0 ? "Main location" : "Location " + (i + 1);
+        row.querySelector(".location-remove").hidden = i === 0;
+        row.querySelectorAll("[data-part]").forEach(function (box) {
+          box.id = "loc-" + box.dataset.part + "-" + i;
+          row.querySelector('[data-for="' + box.dataset.part + '"]').htmlFor = box.id;
+        });
+      });
+      $("add-location").hidden = rows.length >= PH.MAX_LOCATIONS;
+    }
+
+    function typedLocations() {
+      return Array.prototype.map.call($("locations").querySelectorAll(".location-row"), function (row) {
+        const part = function (name) { return row.querySelector('[data-part="' + name + '"]').value; };
+        return { street: part("street"), city: part("city"), state: part("state"), zip: part("zip") };
+      });
     }
 
     // -----------------------------------------------------------------------
@@ -703,16 +785,29 @@
 
       draw();
       wirePlantPicker();
+      // Arriving from the account page's "nursery details" link.
+      if (location.hash === "#details" && $("nursery-card").hidden) {
+        openNurseryForm();
+        $("nursery-card").scrollIntoView();
+      }
 
       // ---- Nursery details ----
       $("nursery-edit").addEventListener("click", openNurseryForm);
       $("nursery-cancel").addEventListener("click", function () { $("nursery-card").hidden = true; });
+      $("add-location").addEventListener("click", function () {
+        addLocationRow({ state: "FL" });
+        const rows = $("locations").querySelectorAll(".location-row");
+        rows[rows.length - 1].querySelector('[data-part="street"]').focus();
+      });
       $("nursery-form").addEventListener("submit", async function (event) {
         event.preventDefault();
         const result = await PH.whileBusy($("nursery-save"), "Saving…", function () {
           return PH.saveNursery({
             name: $("nursery-name").value,
-            city: $("nursery-city").value,
+            phone: $("nursery-phone").value,
+            email: $("nursery-email").value,
+            website: $("nursery-website").value,
+            locations: typedLocations(),
             specialties: $("nursery-specialties").value,
           });
         });

@@ -3,7 +3,8 @@
   signup.html — create a grower account.
 
   One form: company name, email, and the password typed twice. Only growers can sign up for now, so
-  there is no question about what kind of account it is.
+  there is no question about what kind of account it is. The business phone,
+  email and addresses come next, on inventory.html, before the first listing.
 
   "Create account" asks the database to make it. If the email has to be
   confirmed first, the page says to check for the link; the link lands on
@@ -20,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="theme.js?v=0498809964"></script>
-  <link rel="stylesheet" href="styles.css?v=38e59d6b65">
+  <link rel="stylesheet" href="styles.css?v=2e628afcbc">
 </head>
 <body class="min-h-screen flex flex-col bg-cream text-ink-900 dark:bg-ink-950 dark:text-stone-100 font-sans antialiased">
 
@@ -49,6 +50,7 @@
 
       <div id="signup-card" class="auth-card">
         <h1 class="font-display font-semibold text-2xl tracking-tight">Create your grower account</h1>
+        <p class="mt-1 text-sm text-ink-700 dark:text-stone-300">Once you're in, you'll add your business phone, email and addresses, so buyers can reach you.</p>
 
         <form id="signup-form" class="mt-6 space-y-4" novalidate>
           <div>
@@ -84,7 +86,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
   <script src="config.js?v=057e51a3b7"></script>
-  <script src="store.js?v=ef6eac4f3f"></script>
+  <script src="store.js?v=319fbb58e6"></script>
   <script>
     // Already signed in? There is nothing to do here.
     PH.ready.then(function () {
